@@ -1,0 +1,57 @@
+name: Publicar versión
+
+# Se ejecuta al subir una etiqueta como v0.2.0: compila Cristal.exe y crea la release.
+# La app instalada en cada PC busca aquí sus actualizaciones.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      # Opcional: Settings → Secrets and variables → Actions → Variables.
+      # Si existen, la app trae el servidor de sincronización ya configurado.
+      CRISTAL_SUPABASE_URL: ${{ vars.CRISTAL_SUPABASE_URL }}
+      CRISTAL_SUPABASE_KEY: ${{ vars.CRISTAL_SUPABASE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        run: rustup show
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Compilar
+        run: cargo build --release --locked
+
+      - name: Comprobar versión
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($tag -ne $ver) { throw "La etiqueta v$tag no coincide con la versión $ver de Cargo.toml" }
+
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item target/release/cristal.exe Cristal.exe
+          $hash = (Get-FileHash Cristal.exe -Algorithm SHA256).Hash.ToLower()
+          $notes = git tag -l --format='%(contents)' "${{ github.ref_name }}"
+          if (-not $notes) { $notes = "Cristal ${{ github.ref_name }}" }
+          $notes = "$notes`n`nSHA-256: $hash"
+          gh release create "${{ github.ref_name }}" Cristal.exe --title "Cristal ${{ github.ref_name }}" --notes "$notes"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          name: Cristal
+          path: target/release/cristal.exe
