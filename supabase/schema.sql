@@ -39,3 +39,4 @@ create trigger cristal_touch before insert or update on public.cristal_data
 
 grant select, insert, update, delete on public.cristal_data to authenticated;
 revoke all on public.cristal_data from anon;
+

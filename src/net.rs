@@ -10,7 +10,7 @@ use std::{
     time::Duration,
 };
 use tao::event_loop::EventLoopProxy;
-use ureq::tls::{TlsConfig, TlsProvider};
+use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 const UA: &str = concat!("Cristal/", env!("CARGO_PKG_VERSION"));
 
@@ -19,7 +19,13 @@ fn agent(timeout: u64) -> ureq::Agent {
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs(timeout)))
         .user_agent(UA)
-        .tls_config(TlsConfig::builder().provider(TlsProvider::NativeTls).build())
+        .tls_config(
+            TlsConfig::builder()
+                .provider(TlsProvider::NativeTls)
+                // Certificados de Windows (los mismos que usa el navegador).
+                .root_certs(RootCerts::PlatformVerifier)
+                .build(),
+        )
         .build()
         .into()
 }

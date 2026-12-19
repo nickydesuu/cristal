@@ -1065,7 +1065,7 @@ async function acSubmit(){const em=($('#ac-email')?.value||'').trim(),pw=$('#ac-
   if(!SY.choose)syncNow(false);
  }catch(e){acMsg=e.message;acErr=true}finally{acBusy=false;rSide();rSet()}}
 async function acForgot(){const em=($('#ac-email')?.value||'').trim();if(!em){acMsg='Escribe tu correo y vuelve a pulsar';acErr=true;rSet();return}
- try{await sbAuth('recover',{email:em});acMsg='Te hemos enviado un correo para cambiar la contraseña.';acErr=false}catch(e){acMsg=e.message;acErr=true}rSet()}
+ try{SY.email=em;await sbAuth('recover',{email:em});acMsg='Te hemos enviado un correo para cambiar la contraseña.';acErr=false}catch(e){acMsg=e.message;acErr=true}rSet()}
 async function acLogout(){try{await http('POST',sb().url+'/auth/v1/logout',sbH(SY.at))}catch(e){}logoutLocal();toast('Has cerrado sesión. Tus datos siguen en este PC.')}
 async function acCloud(){acBusy=true;rSet();try{const row=await getRow();if(row){snap();applyDoc(row.doc);SY.rev=row.rev;SY.base=row.doc;SY.last=Date.now()}delete SY.choose;saveQuiet();toast('Datos de tu cuenta cargados en este PC',true)}catch(e){acMsg=e.message;acErr=true}acBusy=false;rSide();rSet()}
 async function acServer(){const u=($('#ac-url')?.value||'').trim().replace(/\/+$/,''),k=($('#ac-key')?.value||'').trim();acDraft={u,k};
